@@ -843,10 +843,11 @@ function setTab(m){
   MODO=m;
   const home=m==='home';
   document.body.classList.toggle('home',home);
-  const TIT={salario:'Cálculo de salário',consulta:'Consulta de funcionários',desconto:'Autorização de desconto',ferias:'Férias · Compensação de horas',empresas:'Dados das empresas',chip:'Termo de chip',celular:'Termo de celular',notebook:'Termo de notebook',epi:'Registro de EPI',conta:'Conta salário',checklist:'Checklist admissional',demitidos:'Funcionários demitidos',horas:'Calculadora de horas',escalas:'Escalas de trabalho'};
+  const TIT={salario:'Cálculo de salário',consulta:'Consulta de funcionários',desconto:'Autorização de desconto',ferias:'Férias · Compensação de horas',empresas:'Dados das empresas',chip:'Termo de chip',celular:'Termo de celular',notebook:'Termo de notebook',epi:'Registro de EPI',conta:'Conta salário',checklist:'Checklist admissional',demitidos:'Funcionários demitidos',horas:'Calculadora de horas',escalas:'Escalas de trabalho',modelos:'Modelos de documento'};
   $('titulo').textContent=home?'Portal RH':(TIT[m]||'Portal RH');
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===m));
   $('dica').textContent=home?'Selecione uma opção para começar':TERMOS[m]?'Escolha o funcionário, preencha os dados e baixe o termo em PDF':m==='epi'?'Pesquise o funcionário e clique nele: o PDF do registro de EPI é baixado na hora':m==='checklist'?'Escolha o funcionário, escolha MS ou PR, complete os dados e marque os documentos':m==='conta'?'Escolha o funcionário e complete só o que não está no cadastro':m==='salario'?'Calcule remuneração, encargos e descontos com rubricas personalizadas':m==='horas'?'Preencha as marcações de cada dia e veja horas trabalhadas, extras e faltas':m==='demitidos'?'Pesquise os funcionários demitidos ou reative um cadastro':m==='consulta'?'Pesquise e consulte os dados dos funcionários':m==='ferias'?'Escolha o funcionário e gere o relatório de compensação de horas':m==='empresas'?'CNPJ, endereço e modelo usados nos documentos':m==='escalas'?'Monte a escala mensal de cada funcionário e gere o relatório semanal em Excel':'Escolha o funcionário, informe valor e parcelas e baixe o PDF';
+  if($('docView')){$('docView').style.display=m==='modelos'?'block':'none';if(m==='modelos'&&typeof docAbre==='function')docAbre()}
   $('calcSalario').style.display=m==='salario'?'block':'none';$('calcHoras').style.display=m==='horas'?'block':'none';$('form').style.display='none';$('formF').style.display='none';$('formT').style.display='none';$('formC').style.display='none';$('contaLista').style.display=m==='conta'?'block':'none';if(m==='conta')renderLote();$('formK').style.display='none';$('kLista').style.display=m==='checklist'?'block':'none';if(m==='checklist')renderKLista();const sec=['consulta','desconto','ferias','chip','celular','notebook','epi','conta','checklist','demitidos'].includes(m);$('busca').style.display=sec?'block':'none';EMPDET=null;$('empDet').style.display='none';$('empView').style.display=m==='empresas'?'block':'none';$('eslView').style.display=m==='escalas'?'block':'none';if(m==='escalas')eslAbre();document.body.classList.toggle('wide',m==='ferias');if(m==='empresas')renderEmp();
   $('fImpBox').style.display=m==='ferias'?'block':'none';
   $('imp').textContent=m==='demitidos'?'Importar relatório de rescisões':'Importar relatório';
@@ -3530,6 +3531,7 @@ async function sbIniciaApp(){
     if(STORE.rows.length){await sbGrava(STORE.rows);STORE={mode:'merge',rows:[]};salvaStore();BASE=await sbCarrega()}
     await sbCarregaConta();
     await sbCarregaExtras();
+    try{await sbCarregaModelos()}catch(e){console.error(e)}
     try{await sbCarregaLogos();try{renderEmp()}catch(e2){}}catch(e){console.error(e);alert('Não consegui carregar as logos do banco: '+(e.message||e))}
   }catch(e){alert('Erro ao carregar do banco: '+(e.message||e))}
   try{await sbCarregaCerts()}catch(e){console.error(e);alert('Não consegui carregar NR/ASO do banco. Rode o SQL "supabase_certificados.sql" no Supabase. Detalhe: '+(e.message||e))}
