@@ -500,8 +500,18 @@ function empresaDe(key){
     const gr=String(key).startsWith('CAD|')?[cd]:grupoCad(key),r0=gr[0],igual=gr.every(c=>c.resp===r0.resp&&c.respCpf===r0.respCpf); // nome com várias unidades: só herda se todas tiverem o mesmo representante
     base.resp=igual?r0.resp:'';base.respCpf=igual?r0.respCpf:'';base.respObs=igual?r0.respObs:'Unidades com representantes diferentes: abra cada filial.';base.fichaOk=igual?r0.fichaOk:true}
   const sv=SAVED[key]||{},o=Object.assign({},base,sv);
+  const rc=cidadeReal(key,cd,o);if(rc&&(!sv.cidade||sv.cidade===NSR))o.cidade=rc; // cidade do cadastro vence o padrão fixo e o NSR salvo automaticamente
   o.tpl=(sv.tpl!==undefined)?fixTpl(sv.tpl):(fixTpl(base.tpl)||fixTpl(tplAuto({fant:o.fant,cnpj:o.cnpj})));
   return o;
+}
+/* cidade real da empresa: do cadastro (se todas as unidades do nome forem da mesma cidade) ou do final do endereço */
+function cidadeDeEnd(end){const m=String(end||'').match(/,\s*([^,]+\/[A-Za-z]{2})\s*$/);return m?m[1].trim():''}
+function cidadeReal(key,cd,o){
+  const gr=cd?(String(key).startsWith('CAD|')?[cd]:grupoCad(key)):[];
+  const set=new Set(gr.map(c=>String(c.cidade||'').trim()).filter(Boolean));
+  if(set.size===1)return [...set][0];
+  if(set.size>1)return '';
+  return cidadeDeEnd(o&&o.end);
 }
 function salvaEmpresa(key,o){
   SAVED[key]=Object.assign({},SAVED[key]||{},o);
@@ -574,7 +584,7 @@ function registraLogo(slug,o){
   LOGOS[k]={d:o.d,ar:o.ar};TPL[k]={w,pos:'center'};TPLNOME[k]='Logo enviada ('+(o.nome||slug)+')';
 }
 function tiraLogoReg(slug){const k='U_'+slug;delete LOGOS[k];delete TPL[k];delete TPLNOME[k]}
-function montaFilial(f){const sv=SAVED['SCM|'+f.id]||{};const o=Object.assign({},f,{tpl:tplAuto(f)},sv);o.tpl=fixTpl(o.tpl);return o}
+function montaFilial(f){const sv=SAVED['SCM|'+f.id]||{};const o=Object.assign({},f,{tpl:tplAuto(f)},sv);o.tpl=fixTpl(o.tpl);const rc=f.cidade||cidadeDeEnd(o.end);if(rc&&(!sv.cidade||sv.cidade===NSR))o.cidade=rc;return o}
 async function sbSalvaLogo(slug,o){
   if(!SYNC_KV){alert('O banco ainda não terminou de carregar. Aguarde alguns segundos e tente de novo.');return false}
   const {error}=await SB.from('conta_salario').upsert({cpf:'_logo:'+slug,dados:o,atualizado_em:new Date().toISOString()});
